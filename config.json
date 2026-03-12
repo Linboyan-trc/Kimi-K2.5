@@ -1,97 +1,38 @@
 {
-  "architectures": [
-    "KimiK25ForConditionalGeneration"
-  ],
-  "auto_map": {
-    "AutoConfig": "configuration_kimi_k25.KimiK25Config",
-    "AutoModel": "modeling_kimi_k25.KimiK25ForConditionalGeneration",
-    "AutoModelForCausalLM": "modeling_kimi_k25.KimiK25ForConditionalGeneration"
-  },
-  "bos_token_id": 163584,
-  "dtype": "bfloat16",
-  "eos_token_id": 163585,
-  "ignore_index": -100,
-  "media_placeholder_token_id": 163605,
+  ////////////////////////////////////////////////////////////////////////////////////////////////////
+  // 1. 总体配置
+  "architectures": ["KimiK25ForConditionalGeneration"],
   "model_type": "kimi_k25",
   "pad_token_id": 163839,
+  "bos_token_id": 163584,
+  "eos_token_id": 163585,
+  
+  "dtype": "bfloat16",
+
+  // 2. 语言模型结构
   "text_config": {
-    "_name_or_path": "",
-    "add_cross_attention": false,
-    "architectures": [
-      "DeepseekV3ForCausalLM"
-    ],
-    "attention_bias": false,
-    "attention_dropout": 0.0,
-    "auto_map": {
-      "AutoConfig": "configuration_deepseek.DeepseekV3Config",
-      "AutoModel": "modeling_deepseek.DeepseekV3Model",
-      "AutoModelForCausalLM": "modeling_deepseek.DeepseekV3ForCausalLM"
-    },
-    "aux_loss_alpha": 0.001,
-    "bad_words_ids": null,
-    "begin_suppress_tokens": null,
-    "bos_token_id": 163584,
-    "chunk_size_feed_forward": 0,
-    "cross_attention_hidden_size": null,
-    "decoder_start_token_id": null,
-    "diversity_penalty": 0.0,
-    "do_sample": false,
-    "dtype": "bfloat16",
-    "early_stopping": false,
-    "encoder_no_repeat_ngram_size": 0,
-    "eos_token_id": 163585,
-    "ep_size": 1,
-    "exponential_decay_length_penalty": null,
-    "finetuning_task": null,
-    "first_k_dense_replace": 1,
-    "forced_bos_token_id": null,
-    "forced_eos_token_id": null,
-    "hidden_act": "silu",
-    "hidden_size": 7168,
-    "id2label": {
-      "0": "LABEL_0",
-      "1": "LABEL_1"
-    },
-    "initializer_range": 0.02,
-    "intermediate_size": 18432,
-    "is_decoder": false,
-    "is_encoder_decoder": false,
-    "kv_lora_rank": 512,
-    "label2id": {
-      "LABEL_0": 0,
-      "LABEL_1": 1
-    },
-    "length_penalty": 1.0,
-    "max_length": 20,
-    "max_position_embeddings": 262144,
-    "min_length": 0,
+    // 2.1 配置
+    "architectures": ["DeepseekV3ForCausalLM"],
     "model_type": "kimi_k2",
-    "moe_intermediate_size": 2048,
-    "moe_layer_freq": 1,
-    "n_group": 1,
-    "n_routed_experts": 384,
-    "n_shared_experts": 1,
-    "no_repeat_ngram_size": 0,
-    "norm_topk_prob": true,
-    "num_attention_heads": 64,
-    "num_beam_groups": 1,
-    "num_beams": 1,
-    "num_experts_per_tok": 8,
+    "dtype": "bfloat16",
+    "transformers_version": "4.56.2",
+
+    // 2.2 词表
+    "vocab_size": 163840,
+    "hidden_size": 7168,
+    "bos_token_id": 163584,
+    "eos_token_id": 163585,
+
+    // 2.3 推理
+    // 2.3.1 61层，前3层FFN，后58层MoE
+    "first_k_dense_replace": 1,
     "num_hidden_layers": 61,
-    "num_key_value_heads": 64,
-    "num_nextn_predict_layers": 0,
-    "num_return_sequences": 1,
-    "output_attentions": false,
-    "output_hidden_states": false,
-    "output_scores": false,
-    "pad_token_id": 163839,
-    "prefix": null,
-    "pretraining_tp": 1,
-    "problem_type": null,
-    "pruned_heads": {},
-    "q_lora_rank": 1536,
-    "qk_nope_head_dim": 128,
-    "qk_rope_head_dim": 64,
+    "moe_layer_freq": 1,
+
+    // 2.3.2 归一化
+    "rms_norm_eps": 1e-05,
+
+    // 2.3.3 反量化
     "quantization_config": {
       "config_groups": {
         "group_0": {
@@ -125,11 +66,107 @@
       "quant_method": "compressed-tensors",
       "quantization_status": "compressed"
     },
+
+    // 2.3.4 Q,k,V投影缩小维度，把x.shape = [100, 7168]缩小成1536，576
+    "q_lora_rank": 1536,
+    "kv_lora_rank": 512,
+
+    // 2.3.5 注意力计算前旋转位置编码
+    "qk_nope_head_dim": 128,
+    "qk_rope_head_dim": 64,
+    "rope_theta": 50000.0,
+
+    // 2.3.6 注意力计算
+    // 2.3.6.1 从X到Q,K,V的过程中只涉及乘法，不需要加法，不需要bias
+    // 2.3.6.2 直接得出attn_out，不对其中元素值随机置0
+    "num_key_value_heads": 64,
+    "v_head_dim": 128,
+    "num_attention_heads": 64,
+    "attention_bias": false,
+    "attention_dropout": 0.0,
+
+    // 2.3.7 MLP计算
+    // 2.3.7.1 gate激活
+    "hidden_act": "silu",
+
+    // 2.3.7.2 FFN投影放大维度
+    "intermediate_size": 18432,
+
+    // 1.2.7.3 MoE专家数量，MoE投影放大维度
+    // 1.2.7.3.1 对258个专家分成8组，选总得分高的前4组，从这4组里选8个专家，使得负责均衡，放置8个专家都来自一个组
+    // 1.2.7.3.2 从256个专家选出8个之后，对8个的score进行softmax归一化
+    // 1.2.7.3.3 不用辅助loss去影响每个token的top-k experts选择，以前的MoE会用辅助Loss让每个experts能分到差不多数量的token以负载均衡
+    // 1.2.7.3.3 用来放大MoE计算结果，以达到正常FFN的幅度
+    "n_routed_experts": 384,
+    "n_group": 1,
+    "topk_group": 1,
+    "num_experts_per_tok": 8,
+    "n_shared_experts": 1,
+    "moe_intermediate_size": 2048,
+    "norm_topk_prob": true,
+    "topk_method": "noaux_tc",
+    "routed_scaling_factor": 2.827,
+
+
+
+
+    "_name_or_path": "",
+    "add_cross_attention": false,
+    
+    "auto_map": {
+      "AutoConfig": "configuration_deepseek.DeepseekV3Config",
+      "AutoModel": "modeling_deepseek.DeepseekV3Model",
+      "AutoModelForCausalLM": "modeling_deepseek.DeepseekV3ForCausalLM"
+    },
+    "aux_loss_alpha": 0.001,
+    "bad_words_ids": null,
+    "begin_suppress_tokens": null,
+    "chunk_size_feed_forward": 0,
+    "cross_attention_hidden_size": null,
+    "decoder_start_token_id": null,
+    "diversity_penalty": 0.0,
+    "do_sample": false,
+    
+    "early_stopping": false,
+    "encoder_no_repeat_ngram_size": 0,
+    "ep_size": 1,
+    "exponential_decay_length_penalty": null,
+    "finetuning_task": null,
+    "forced_bos_token_id": null,
+    "forced_eos_token_id": null,
+    "id2label": {
+      "0": "LABEL_0",
+      "1": "LABEL_1"
+    },
+    "initializer_range": 0.02,
+    "is_decoder": false,
+    "is_encoder_decoder": false,
+    "label2id": {
+      "LABEL_0": 0,
+      "LABEL_1": 1
+    },
+    "length_penalty": 1.0,
+    "max_length": 20,
+    "max_position_embeddings": 262144,
+    "min_length": 0,
+    
+    "no_repeat_ngram_size": 0,
+    "num_beam_groups": 1,
+    "num_beams": 1,
+    "num_nextn_predict_layers": 0,
+    "num_return_sequences": 1,
+    "output_attentions": false,
+    "output_hidden_states": false,
+    "output_scores": false,
+    "pad_token_id": 163839,
+    "prefix": null,
+    "pretraining_tp": 1,
+    "problem_type": null,
+    "pruned_heads": {},
     "remove_invalid_values": false,
     "repetition_penalty": 1.0,
     "return_dict": true,
     "return_dict_in_generate": false,
-    "rms_norm_eps": 1e-05,
     "rope_scaling": {
       "beta_fast": 32.0,
       "beta_slow": 1.0,
@@ -139,8 +176,6 @@
       "original_max_position_embeddings": 4096,
       "type": "yarn"
     },
-    "rope_theta": 50000.0,
-    "routed_scaling_factor": 2.827,
     "scoring_func": "sigmoid",
     "sep_token_id": null,
     "seq_aux": true,
@@ -153,19 +188,14 @@
     "tokenizer_class": null,
     "top_k": 50,
     "top_p": 1.0,
-    "topk_group": 1,
-    "topk_method": "noaux_tc",
     "torchscript": false,
-    "transformers_version": "4.56.2",
+    
     "typical_p": 1.0,
     "use_bfloat16": false,
-    "use_cache": true,
-    "v_head_dim": 128,
-    "vocab_size": 163840
+    "use_cache": true
   },
-  "tie_word_embeddings": false,
-  "use_unified_vision_chunk": true,
-  "video_placeholder": "<|kimi_k25_video_placeholder|>",
+
+  // 3. 视觉模型结构
   "vision_config": {
     "_attn_implementation": "flash_attention_2",
     "init_pos_emb_height": 64,
@@ -188,5 +218,15 @@
     "vt_intermediate_size": 4304,
     "vt_num_attention_heads": 16,
     "vt_num_hidden_layers": 27
-  }
+  },
+  "auto_map": {
+    "AutoConfig": "configuration_kimi_k25.KimiK25Config",
+    "AutoModel": "modeling_kimi_k25.KimiK25ForConditionalGeneration",
+    "AutoModelForCausalLM": "modeling_kimi_k25.KimiK25ForConditionalGeneration"
+  },
+  "ignore_index": -100,
+  "media_placeholder_token_id": 163605,
+  "tie_word_embeddings": false,
+  "use_unified_vision_chunk": true,
+  "video_placeholder": "<|kimi_k25_video_placeholder|>"
 }
