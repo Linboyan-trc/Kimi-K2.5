@@ -6,7 +6,6 @@
   "pad_token_id": 163839,
   "bos_token_id": 163584,
   "eos_token_id": 163585,
-  
   "dtype": "bfloat16",
 
   // 2. 语言模型结构
@@ -31,41 +30,6 @@
 
     // 2.3.2 归一化
     "rms_norm_eps": 1e-05,
-
-    // 2.3.3 反量化
-    "quantization_config": {
-      "config_groups": {
-        "group_0": {
-          "input_activations": null,
-          "output_activations": null,
-          "targets": [
-            "Linear"
-          ],
-          "weights": {
-            "actorder": null,
-            "block_structure": null,
-            "dynamic": false,
-            "group_size": 32,
-            "num_bits": 4,
-            "observer": "minmax",
-            "observer_kwargs": {},
-            "strategy": "group",
-            "symmetric": true,
-            "type": "int"
-          }
-        }
-      },
-      "format": "pack-quantized",
-      "ignore": [
-        "lm_head",
-        "re:.*self_attn.*",
-        "re:.*shared_experts.*",
-        "re:.*mlp\\.(gate|up|gate_up|down)_proj.*"
-      ],
-      "kv_cache_scheme": null,
-      "quant_method": "compressed-tensors",
-      "quantization_status": "compressed"
-    },
 
     // 2.3.4 Q,k,V投影缩小维度，把x.shape = [100, 7168]缩小成1536，576
     "q_lora_rank": 1536,
@@ -107,12 +71,43 @@
     "topk_method": "noaux_tc",
     "routed_scaling_factor": 2.827,
 
-
-
-
+    ////////////////////////////////////////////////////////////////////////////////////////////////////
+    // 2.3.3 反量化
+    "quantization_config": {
+      "config_groups": {
+        "group_0": {
+          "input_activations": null,
+          "output_activations": null,
+          "targets": [
+            "Linear"
+          ],
+          "weights": {
+            "actorder": null,
+            "block_structure": null,
+            "dynamic": false,
+            "group_size": 32,
+            "num_bits": 4,
+            "observer": "minmax",
+            "observer_kwargs": {},
+            "strategy": "group",
+            "symmetric": true,
+            "type": "int"
+          }
+        }
+      },
+      "format": "pack-quantized",
+      "ignore": [
+        "lm_head",
+        "re:.*self_attn.*",
+        "re:.*shared_experts.*",
+        "re:.*mlp\\.(gate|up|gate_up|down)_proj.*"
+      ],
+      "kv_cache_scheme": null,
+      "quant_method": "compressed-tensors",
+      "quantization_status": "compressed"
+    },
     "_name_or_path": "",
     "add_cross_attention": false,
-    
     "auto_map": {
       "AutoConfig": "configuration_deepseek.DeepseekV3Config",
       "AutoModel": "modeling_deepseek.DeepseekV3Model",
@@ -126,7 +121,6 @@
     "decoder_start_token_id": null,
     "diversity_penalty": 0.0,
     "do_sample": false,
-    
     "early_stopping": false,
     "encoder_no_repeat_ngram_size": 0,
     "ep_size": 1,
@@ -149,7 +143,6 @@
     "max_length": 20,
     "max_position_embeddings": 262144,
     "min_length": 0,
-    
     "no_repeat_ngram_size": 0,
     "num_beam_groups": 1,
     "num_beams": 1,
@@ -189,7 +182,6 @@
     "top_k": 50,
     "top_p": 1.0,
     "torchscript": false,
-    
     "typical_p": 1.0,
     "use_bfloat16": false,
     "use_cache": true
